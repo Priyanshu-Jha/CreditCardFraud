@@ -1,0 +1,38 @@
+# ===========================================
+# Dockerfile for Fraud Detection Training
+# ===========================================
+FROM python:3.10-slim
+
+# Set working directory
+WORKDIR /app
+
+# Set environment variables
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements first for better caching
+COPY requirements.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Copy training code
+COPY training/ ./training/
+
+# Copy data directory (will be mounted in production)
+COPY data/ ./data/
+
+# Create models directory
+RUN mkdir -p models/v1
+
+# Set Python path
+ENV PYTHONPATH=/app
+
+# Default command - run training
+CMD ["python", "training/train.py"]
